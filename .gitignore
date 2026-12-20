@@ -1,0 +1,24 @@
+# Virtual environments
+.venv/
+.venv-backtest/
+venv/
+env/
+
+# IDE & OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# Large data, caches & generated outputs (>100MB / thousands of daily CSVs)
+data/rawdata/
+data/processed_data/
+data/factor/
+data/cache/
+data/backtest/*.csv
