@@ -11,7 +11,11 @@
 │   ├── calculate_factor.py    # 向量化、主题原型方向轴打分、EMA 递归生成日频因子
 │   └── backtest.py            # 全 A 股行情抓取与 Alphalens 回测分析
 ├── data/
-│   └── backtest/*.png         # 回测结果图表（原始/中间数据及大体积缓存已通过 .gitignore 忽略）
+│   ├── rawdata/               # 财联社历史新闻与股票代码
+│   ├── processed_data/        # 清洗映射后的日频新闻
+│   ├── factor/                # 日频情绪因子
+│   ├── cache/                 # 句向量与行情缓存（news_embeddings.npy 使用 Git LFS）
+│   └── backtest/              # 回测图表与明细（factor_data.csv 使用 Git LFS）
 └── .gitignore
 ```
 
@@ -46,5 +50,5 @@ python src/backtest.py
 
 ## 备注
 
-- 为控制仓库体积，原始新闻、日频因子 CSV、句向量缓存（`news_embeddings.npy`）及回测明细（`factor_data.csv`）已加入 `.gitignore`，运行脚本后会在本地自动生成或缓存。
+- 原始新闻、处理后数据、日频因子、缓存和回测明细均已纳入仓库。`data/cache/news_embeddings.npy` 与 `data/backtest/factor_data.csv` 超过 GitHub 单文件 100MB 限制，使用 Git LFS 存储；克隆后请先安装 Git LFS 并执行 `git lfs pull`。
 - 若更新了 `src/calculate_factor.py` 中的多句原型模板并希望用 `BAAI/bge-small-zh-v1.5` 重新编码，删除本地 `data/cache/dict_proto_embeddings.npy` 后重新运行即可。

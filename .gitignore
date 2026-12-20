@@ -15,10 +15,3 @@ __pycache__/
 *.py[cod]
 *$py.class
 *.egg-info/
-
-# Large data, caches & generated outputs (>100MB / thousands of daily CSVs)
-data/rawdata/
-data/processed_data/
-data/factor/
-data/cache/
-data/backtest/*.csv
