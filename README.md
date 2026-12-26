@@ -9,7 +9,8 @@
 │   ├── get_news.py            # 按日抓取财联社公司电报新闻
 │   ├── readnprocess_data.py   # 新闻清洗、股票名称/代码映射并按日拆分
 │   ├── calculate_factor.py    # 向量化、主题原型方向轴打分、EMA 递归生成日频因子
-│   └── backtest.py            # 全 A 股行情抓取与 Alphalens 回测分析
+│   ├── backtest.py            # 全 A 股行情抓取与 Alphalens 回测分析
+│   └── visualize_prototype_umap.py  # 25 组利好/利空配对原型的 UMAP 可分性检查
 ├── data/
 │   ├── rawdata/               # 财联社历史新闻与股票代码
 │   ├── processed_data/        # 清洗映射后的日频新闻
@@ -46,7 +47,15 @@ python src/calculate_factor.py
 
 # 4. 运行回测并生成图表
 python src/backtest.py
+
+# 5. （可选）绘制 25 组利好/利空配对原型的 UMAP 图并输出分离度诊断
+python -m pip install umap-learn
+python src/visualize_prototype_umap.py
 ```
+
+第 5 步读取 `data/cache/dict_proto_embeddings.npy`，不会重新编码模型。默认输出到
+`data/visualization/prototype_umap.png`，并在同目录生成逐点坐标 CSV 和
+`prototype_umap_metrics.json`。可用 `--metric cosine`、`--n-neighbors` 等参数检查降维结论的敏感性。
 
 ## 备注
 

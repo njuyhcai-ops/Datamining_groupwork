@@ -15,3 +15,12 @@ __pycache__/
 *.py[cod]
 *$py.class
 *.egg-info/
+
+# Local caches & temporary deps (rebuildable)
+.open_price_cache/
+.pip_tmp/
+.pydeps/
+
+# Reports (excluded from upload)
+研究报告.docx
+报告_蔡易航部分.md

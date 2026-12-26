@@ -1,0 +1,51 @@
+{
+  "n_prototypes": 50,
+  "n_matched_pairs": 25,
+  "embedding_dimension": 512,
+  "original_space": {
+    "silhouette_euclidean": 0.0807,
+    "silhouette_cosine": 0.1466,
+    "nearest_neighbor_same_polarity_accuracy": 0.7,
+    "nearest_neighbor_same_polarity_count": 35,
+    "centroid_cosine_positive_negative": 0.9404,
+    "cosine_similarity_within_positive": {
+      "median": 0.8104,
+      "min": 0.5782,
+      "max": 0.9544
+    },
+    "cosine_similarity_within_negative": {
+      "median": 0.7884,
+      "min": 0.4992,
+      "max": 0.9672
+    },
+    "cosine_similarity_cross_polarity": {
+      "median": 0.7629,
+      "min": 0.4377,
+      "max": 0.9547
+    },
+    "cosine_similarity_matched_pair": {
+      "median": 0.8835,
+      "min": 0.6063,
+      "max": 0.9547
+    }
+  },
+  "umap_2d": {
+    "silhouette_euclidean": 0.1759,
+    "nearest_neighbor_same_polarity_accuracy": 0.88,
+    "nearest_neighbor_same_polarity_count": 44
+  },
+  "existing_direction_scoring_on_the_50_prototypes": {
+    "n_prototypes": 50,
+    "sign_correct": 50,
+    "positive_min": 0.1506,
+    "positive_max": 0.4437,
+    "negative_min": -0.4437,
+    "negative_max": -0.1506
+  },
+  "umap_parameters": {
+    "n_neighbors": 15,
+    "min_dist": 0.1,
+    "metric": "euclidean",
+    "random_state": 42
+  }
+}
