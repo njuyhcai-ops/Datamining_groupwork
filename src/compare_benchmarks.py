@@ -64,7 +64,7 @@ def geom_metrics(dict_emb: np.ndarray, name: str) -> dict:
     nn = NearestNeighbors(n_neighbors=2, metric="cosine").fit(dict_emb)
     idx = nn.kneighbors(dict_emb, return_distance=False)[:, 1]
     nn_acc = float((y[idx] == y).mean())
-    sc_self = cf.compute_total_interpretation(dict_emb, dict_emb)
+    sc_self = cf.compute_total_interpretation(dict_emb, dict_emb, scoring="argmax_pair")
     sign_ok = int((sc_self[:n] > 0).sum() + (sc_self[n:] < 0).sum())
     return {
         "name": name,
@@ -259,7 +259,7 @@ def main():
     for name, d in [("proto25", d_old), ("syn128", d_syn), ("syn8", d_syn8), ("syn1_global", d_syn1)]:
         out = np.empty(news_emb.shape[0], dtype=np.float32)
         for s in range(0, news_emb.shape[0], 25000):
-            out[s : s + 25000] = cf.compute_total_interpretation(np.asarray(news_emb[s : s + 25000], dtype=np.float32), d)
+            out[s : s + 25000] = cf.compute_total_interpretation(np.asarray(news_emb[s : s + 25000], dtype=np.float32), d, scoring="argmax_pair")
         scores[name] = out
 
     wl = None

@@ -246,7 +246,7 @@ def run_analyze():
         n = d.shape[0] // 2
         y = np.array([1] * n + [0] * n)
         if bm != "ashare_syn128":
-            sc_arg = cf.compute_total_interpretation(emb_bge, d)
+            sc_arg = cf.compute_total_interpretation(emb_bge, d, scoring="argmax_pair")
             rows.append(eval_config(f"BGE | {bm} | argmax", sc_arg, "BGE", bm, "argmax"))
         gp = d[:n].mean(0) - d[n:].mean(0); gp /= np.linalg.norm(gp)
         rows.append(eval_config(f"BGE | {bm} | global_diff", emb_bge @ gp, "BGE", bm, "global_diff"))
@@ -259,7 +259,7 @@ def run_analyze():
         n = d.shape[0] // 2
         y = np.array([1] * n + [0] * n)
         if bm != "ashare_syn128":
-            sc_arg = cf.compute_total_interpretation(emb_jina, d)
+            sc_arg = cf.compute_total_interpretation(emb_jina, d, scoring="argmax_pair")
             rows.append(eval_config(f"Jina-cls | {bm} | argmax", sc_arg, "Jina-v3-cls", bm, "argmax"))
         gp = d[:n].mean(0) - d[n:].mean(0); gp /= np.linalg.norm(gp)
         rows.append(eval_config(f"Jina-cls | {bm} | global_diff", emb_jina @ gp, "Jina-v3-cls", bm, "global_diff"))
@@ -307,8 +307,8 @@ def run_analyze():
     y25 = np.array([1]*25 + [0]*25)
     y128 = np.array([1]*128 + [0]*128)
     s_plots = [
-        ("旧版 BGE + proto25 (argmax)", cf.compute_total_interpretation(emb_bge, d_bge_p)),
-        ("原版 BGE + macro_syn128 (argmax)", cf.compute_total_interpretation(emb_bge, d_bge_m)),
+        ("旧版 BGE + proto25 (argmax)", cf.compute_total_interpretation(emb_bge, d_bge_p, scoring="argmax_pair")),
+        ("原版 BGE + macro_syn128 (argmax)", cf.compute_total_interpretation(emb_bge, d_bge_m, scoring="argmax_pair")),
         ("修复1: Jina-v3 + macro_syn128 (LR)", LogisticRegression(C=10.0, max_iter=1000).fit(d_jin_m, y128).decision_function(emb_jina)),
         ("修复2: Jina-v3 + ashare_syn128 (LR)", LogisticRegression(C=10.0, max_iter=1000).fit(d_jin_a, y128).decision_function(emb_jina)),
     ]

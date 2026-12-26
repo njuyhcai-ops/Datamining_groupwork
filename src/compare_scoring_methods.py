@@ -57,7 +57,7 @@ def score_argmax_pair(news_emb: np.ndarray, dict_emb: np.ndarray) -> np.ndarray:
     out = np.empty(news_emb.shape[0], dtype=np.float32)
     for s in range(0, news_emb.shape[0], 30000):
         e = np.asarray(news_emb[s : s + 30000], dtype=np.float32)
-        out[s : s + 30000] = cf.compute_total_interpretation(e, dict_emb)
+        out[s : s + 30000] = cf.compute_total_interpretation(e, dict_emb, scoring="argmax_pair")
     return out
 
 

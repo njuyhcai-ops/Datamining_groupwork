@@ -7,18 +7,16 @@
    （也可通过 --benchmark proto25 切回旧版 25 组短句原型模板做对照。）
 4. 每条新闻向量与全部（利好/利空）基准对求余弦相似度，只取最接近的那一对；
 5. 每条新闻的情绪得分 = 新闻向量在该对归一化方向轴 normalize(pos_proto - neg_proto) 上的投影；
-6. 股票每个交易日 D 的"被哄抬度" = 该股票在 D 日开盘前已公开、归属 D 日的相关新闻总解释度之和（无新闻则为 0）；
+6. 股票每个交易日 D 的"被哄抬度" = 归属 D 日的相关新闻总解释度之和（无新闻则为 0）；
 7. 因子值按交易日序列递归：factor_t = 0.31 * factor_{t-1} + 0.9 * 被哄抬度_t；
-8. 新闻归属日 D 的因子使用 D 日 09:25 之前公开的信息，可以在 D 日开盘价买入
-   （09:25 为开盘集合竞价结束；可再用 EXECUTION_LAG_TRADING_DAYS 延后执行）。
+8. 统一 T+1 口径：任意自然日 T（含盘前、盘中、晚间、周末与节假日）发布的新闻，
+   均归属严格晚于该自然日的第一个交易日（即 T 日新闻归属下一个交易日 T+1），
+   全部信息在 T+1 日开盘前已公开，可于 T+1 日开盘建仓、T+2 日开盘换仓。
 
-新闻的时间归属（point-in-time）：发布时间严格早于交易日 D 的 09:25:00 才归 D 日；
-D 日 09:25:00 及之后（包括盘中、盘后晚间）、周末与节假日发布的新闻归下一个交易日。
-因此前一晚的新闻会进入下一交易日因子，并按下一交易日开盘价执行，而不是用盘后信息
-赚取发布当天的收益。EMA 只在交易日上递推，且只在交易日保存因子。
+EMA 只在交易日上递推，且只在交易日保存因子。
 
 输出：data/factor 下按 {年}-{月}-{日}.csv 保存全市场股票每个交易日的可交易因子值。
-回测需使用 data/cache/prices_all_a_qfq_open.csv 的前复权开盘价（D 日开盘 -> D+k 日开盘）。
+回测需使用 data/cache/prices_all_a_qfq_open.csv 的前复权开盘价（T+1 日开盘 -> T+1+k 日开盘）。
 """
 
 import argparse
@@ -51,15 +49,15 @@ EMBED_DEVICE = os.environ.get("EMBED_DEVICE", "cpu")
 EMA_DECAY = 0.31
 EMA_GAIN = 0.9
 
-# 新闻时间截断（北京时间，数据中的 time 为无时区的北京时间）：
-# A 股开盘集合竞价 09:15-09:25，09:25 后无法再按当日开盘价成交。
-# 因此只有严格早于交易日 D 09:25:00 发布的新闻才进入 D 日信号；09:25:00 及之后、
-# 周末、节假日发布的新闻归属下一个交易日。
-CUTOFF_TIME = pd.Timedelta(hours=9, minutes=25)
+# 新闻时间归属（统一 T+1 口径，与小组报告各部分一致，数据中的 time 为无时区北京时间）：
+# 设 CUTOFF_TIME = 00:00，即无论新闻发布于自然日 T 的何时（含盘前、盘中、盘后、
+# 周末与节假日），均映射至严格晚于自然日 T 的第一个交易日（T+1）。
+# T+1 日因子仅含此前自然日已公开的新闻，可于 T+1 开盘买入、T+2 开盘换仓。
+CUTOFF_TIME = pd.Timedelta(hours=0, minutes=0)
 
-# 信号归属日 D -> 用哪个交易日的开盘价建仓（只支持向后延迟）。
-# 0 = 基准口径：D 日因子只含 D 日 09:25 前已公开的新闻，按 D 日开盘价买入。
-# 1 = 更保守：D 日因子按 D+1 日开盘价买入，收益从 D+1 日开盘起算。
+# 信号归属日 D (=T+1) -> 用哪个交易日的开盘价建仓（只支持向后延迟）。
+# 0 = 基准口径：统一 T+1 归属后的交易日 D 开盘价买入。
+# 1 = 更保守：再向后延后 1 个交易日开盘买入。
 EXECUTION_LAG_TRADING_DAYS = 0
 
 os.environ.setdefault("HF_ENDPOINT", "https://hf-mirror.com")
@@ -553,19 +551,19 @@ def load_trading_days():
 def assign_signal_dates(publish_time, trading_days, cutoff_time=CUTOFF_TIME):
     """把新闻发布时间映射到它能被使用的最早信号交易日。
 
-    取第一个满足 "该交易日的 cutoff_time > 发布时间" 的交易日（严格早于截止时刻），即：
-    - 交易日 09:25:00 之前发布 -> 当日；
-    - 交易日 09:25:00 及之后发布 -> 下一个交易日；
-    - 周末 / 节假日发布 -> 下一个交易日。
-    若发布时间晚于最后一个交易日 cutoff，返回 NaT。
+    默认 cutoff_time=00:00（统一 T+1 口径）：
+    无论新闻在发布自然日 T 的何时发布（含盘前、盘中、晚间、周末与节假日），
+    均取严格晚于该自然日的第一个交易日（T+1）。
+    例如 T 日晚间发布的新闻归属 T+1 交易日，可于 T+1 日开盘买入、T+2 日开盘换仓。
+    若晚于最后一个交易日的 cutoff，返回 NaT。
     """
     ts = pd.to_datetime(pd.Series(publish_time))
     if ts.isna().any():
         raise ValueError("发布时间中存在无法解析的 NaT")
     ticks = pd.DatetimeIndex(trading_days)
     cutoff_dt = ticks + pd.Timedelta(cutoff_time)
-    # side="right": 找到第一个 cutoff > 发布时间的交易日；恰好落在 cutoff 时刻的新闻
-    # 无法用于该日开盘成交，顺延至下一交易日（保守处理）。
+    # side="right": 找到第一个 cutoff > 发布时间的交易日；当 cutoff_time=00:00 时，
+    # 任意落在自然日 T [00:00:00, 23:59:59.999] 的新闻均严格映射至 T 之后的第一个交易日。
     pos = cutoff_dt.searchsorted(ts.to_numpy(), side="right")
     signal = pd.Series(pd.NaT, index=ts.index, dtype="datetime64[ns]")
     valid = pos < len(cutoff_dt)
@@ -606,7 +604,7 @@ def build_factor_panel(news_df, total_interp, trading_days=None,
         print(f"丢弃 {n_dropped} 条信号归属日超出因子窗口的新闻")
     work = work.loc[in_window]
 
-    # 被哄抬度 = 该股票在该交易日 09:25 前已发布新闻的总解释度之和
+    # 被哄抬度 = 归属该交易日（统一 T+1 口径）的新闻总解释度之和
     agg = work.groupby(["Stkcd", "signal_date"], as_index=False)["hype"].sum()
 
     codes = load_stock_universe()
@@ -621,7 +619,7 @@ def build_factor_panel(news_df, total_interp, trading_days=None,
         ema[:, t] = EMA_DECAY * ema[:, t - 1] + EMA_GAIN * hype_matrix[:, t]
 
     # 默认再往后取 execution_lag 个交易日，保证每个因子日期都是可以用当日开盘价建仓的日期。
-    # lag=1 时，2022-01-05 的因子 = 截至 2022-01-04 09:25 的 EMA；日期序列因此少最后 lag 天。
+    # lag=1 时，信号日再顺延 1 个交易日；日期序列因此少最后 lag 天。
     if execution_lag:
         return codes, dates[execution_lag:], ema[:, :-execution_lag].copy()
     return codes, dates, ema
@@ -665,7 +663,7 @@ def main(benchmark=DEFAULT_BENCHMARK, scoring=DEFAULT_SCORING, force_dict=False)
     print(
         f"基准文本：{benchmark}（{dict_emb.shape[0] // 2} 对），打分方式：{scoring}；"
         f"因子日期：{dates[0]:%Y-%m-%d} ~ {dates[-1]:%Y-%m-%d}，共 {len(dates)} 个交易日；"
-        f"新闻截止 {cutoff_minutes // 60:02d}:{cutoff_minutes % 60:02d}（严格早于），"
+        f"统一 T+1 映射（cutoff={cutoff_minutes // 60:02d}:{cutoff_minutes % 60:02d}，严格晚于发布自然日），"
         f"执行滞后 {EXECUTION_LAG_TRADING_DAYS} 个交易日开盘"
     )
 

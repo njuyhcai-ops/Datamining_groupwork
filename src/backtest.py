@@ -1,10 +1,9 @@
 """全 A 股新闻情绪因子回测（Alphalens，前复权开盘价口径）。
 
 时点与交易逻辑（无前视偏差）：
-1. `src/calculate_factor.py` 按交易日 09:25:00 截断归属新闻：
-   - 交易日 T 09:25:00 之前发布的新闻 -> 归属 T 日因子；
-   - 交易日 T 09:25:00 及之后（含盘中、T 日晚间）、周末/节假日发布的新闻 -> 归属 T+1 日因子。
-2. 因此 `data/factor/{T+1}.csv` 中的因子在 T+1 日 09:25 前已完全可得，可在 T+1 日开盘价买入；
+1. `src/calculate_factor.py` 按统一 T+1 口径归属新闻（`cutoff_time=00:00`）：
+   - 无论新闻在自然日 T 何时发布（含盘前、盘中、T 日晚间）、周末或节假日，均归属严格晚于该自然日的第一个交易日（T+1）。
+2. 因此 `data/factor/{T+1}.csv` 中的因子在 T+1 日开盘前已完全可得，可在 T+1 日开盘价买入；
 3. 本脚本使用前复权开盘价 `data/cache/prices_all_a_qfq_open.csv` 计算前向收益：
    - 1D 收益 = Open[T+2] / Open[T+1] - 1（T+1 开盘建仓，T+2 开盘换仓）
    - 5D 收益 = Open[T+6] / Open[T+1] - 1（T+1 开盘建仓，T+6 开盘换仓）
@@ -73,7 +72,7 @@ def load_factor(universe_codes, trading_dates):
         raise ValueError(
             f"检测到 {len(non_trading)} 个非交易日因子文件（例如 {sample}），"
             "说明 data/factor/ 仍为旧版自然日口径（存在 T 日晚间新闻的前视偏差）。"
-            "请先重新运行 python src/calculate_factor.py 生成按 09:25 截断的交易日因子后再回测。"
+            "请先重新运行 python src/calculate_factor.py 生成按统一 T+1 口径映射的交易日因子后再回测。"
         )
 
     universe_set = set(universe_codes)
