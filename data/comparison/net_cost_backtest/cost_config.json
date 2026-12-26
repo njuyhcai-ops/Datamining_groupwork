@@ -1,0 +1,13 @@
+{
+  "commission_bps_each_side": 3.0,
+  "slippage_bps_each_side": 8.0,
+  "stamp_tax_pre_20230828_sell_bps": 10.0,
+  "stamp_tax_post_20230828_sell_bps": 5.0,
+  "buy_total_bps": 11.0,
+  "sell_pre_total_bps": 21.0,
+  "sell_post_total_bps": 16.0,
+  "round_trip_pre_bps": 32.0,
+  "round_trip_post_bps": 27.0,
+  "short_borrow_fee_included": false,
+  "execution_price": "qfq_open (T+1 open entry -> T+2 / T+6 open rebalance)"
+}
